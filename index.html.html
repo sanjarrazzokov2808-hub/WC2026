@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЧМ 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0e1a;color:#e0e6f0;font-family:'Segoe UI',sans-serif;min-height:100vh}
+button{cursor:pointer;font-family:inherit}
+.header{background:linear-gradient(135deg,#1a237e,#0d47a1 50%,#006064);padding:20px;text-align:center}
+.header h1{font-size:clamp(16px,4vw,26px);font-weight:800;color:#fff;letter-spacing:1px}
+.header p{color:#90caf9;font-size:12px;margin-top:4px}
+.tabs{display:flex;background:#111827;border-bottom:2px solid #1e2d4a;overflow-x:auto}
+.tab{flex:1 0 auto;padding:11px 14px;background:transparent;border:none;border-bottom:3px solid transparent;color:#78909c;font-size:13px;white-space:nowrap}
+.tab.active{background:#1e3a5f;border-bottom:3px solid #42a5f5;color:#42a5f5;font-weight:700}
+.content{padding:14px;max-width:900px;margin:0 auto}
+.group-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.gbtn{padding:6px 13px;border:none;border-radius:20px;color:#fff;font-weight:700;font-size:13px;background:#1e2d4a}
+.gbtn.active{box-shadow:0 0 12px rgba(255,255,255,0.3)}
+.mini-table{background:#111827;border-radius:10px;padding:12px;margin-bottom:14px}
+.mini-table h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:#78909c;padding:3px 4px;font-weight:600}
+td{padding:5px 4px;text-align:center}
+td.name{text-align:left;padding:5px 6px}
+tr.row{border-top:1px solid #1e2d4a}
+tr.qualify{background:rgba(66,165,245,0.07)}
+.match-card{background:#111827;border-radius:10px;padding:11px 13px;margin-bottom:7px;border:1px solid #1a2535}
+.match-card.has-result{border-color:#1e3a5f}
+.match-meta{font-size:11px;color:#546e7a;margin-bottom:6px}
+.match-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.team{flex:1;font-weight:600;font-size:13px}
+.team.home{text-align:right}
+.score-btn{padding:5px 12px;border-radius:8px;font-weight:800;font-size:15px;min-width:78px;background:#1a2535;border:2px dashed #37474f;color:#546e7a}
+.score-btn.filled{background:#1e3a5f;border:2px solid #42a5f5;color:#ffd700}
+.score-btn.final-filled{border-color:#ffd700;color:#ffd700}
+.edit-row{display:flex;align-items:center;gap:4px}
+.score-input{width:38px;text-align:center;background:#1e2d4a;border:1px solid #42a5f5;border-radius:6px;color:#fff;padding:3px;font-size:15px}
+.save-btn{padding:3px 9px;background:#42a5f5;border:none;border-radius:6px;color:#fff;font-weight:700;font-size:13px}
+.cancel-btn{padding:3px 7px;background:#37474f;border:none;border-radius:6px;color:#fff;font-size:13px}
+.section-title{color:#42a5f5;font-size:12px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #1e2d4a;padding-bottom:5px;margin:16px 0 10px}
+.group-tag{border-radius:4px;padding:2px 6px;font-size:11px;font-weight:700;color:#fff}
+.schedule-row{background:#111827;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.playoff-desc{font-size:12px;color:#90a4ae;margin-bottom:4px}
+.playoff-label{font-size:11px;font-weight:700;color:#546e7a;margin-right:6px}
+.note{font-size:11px;color:#546e7a;margin-top:7px}
+.footer{text-align:center;padding:16px;color:#37474f;font-size:11px}
+.win{color:#4caf50}.draw{color:#ff9800}.lose{color:#f44336}.pts{color:#ffd700;font-weight:800}
+.gd-pos{color:#4caf50}.gd-neg{color:#f44336}.gd-neu{color:#90a4ae}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="font-size:32px;margin-bottom:3px">⚽</div>
+  <h1>ЧЕМПИОНАТ МИРА 2026</h1>
+  <p>🕐 Все время — по Ташкенту (UTC+5)</p>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+<div class="footer">ЧМ 2026 • 11 июня — 19 июля • США, Канада, Мексика</div>
+
+<script>
+const GROUPS = {
+  A:["Мексика","ЮАР","Ю.Корея","Чехия"],
+  B:["Канада","Босния","Катар","Швейцария"],
+  C:["Бразилия","Марокко","Гаити","Шотландия"],
+  D:["США","Парагвай","Австралия","Турция"],
+  E:["Германия","Кюрасао","Кот-д'Ивуар","Эквадор"],
+  F:["Нидерланды","Япония","Швеция","Тунис"],
+  G:["Бельгия","Египет","Иран","Н.Зеландия"],
+  H:["Испания","Кабо-Верде","Саудовская Аравия","Уругвай"],
+  I:["Франция","Сенегал","Ирак","Норвегия"],
+  J:["Аргентина","Алжир","Австрия","Иордания"],
+  K:["Португалия","ДР Конго","Узбекистан","Колумбия"],
+  L:["Англия","Хорватия","Гана","Панама"]
+};
+
+const GC = {A:"#e74c3c",B:"#e67e22",C:"#f39c12",D:"#2ecc71",E:"#1abc9c",F:"#3498db",G:"#9b59b6",H:"#e91e63",I:"#00bcd4",J:"#ff5722",K:"#8bc34a",L:"#607d8b"};
+
+const FLAGS = {"Мексика":"🇲🇽","ЮАР":"🇿🇦","Ю.Корея":"🇰🇷","Чехия":"🇨🇿","Канада":"🇨🇦","Босния":"🇧🇦","Катар":"🇶🇦","Швейцария":"🇨🇭","Бразилия":"🇧🇷","Марокко":"🇲🇦","Гаити":"🇭🇹","Шотландия":"🏴󠁧󠁢󠁳󠁣󠁴󠁿","США":"🇺🇸","Парагвай":"🇵🇾","Австралия":"🇦🇺","Турция":"🇹🇷","Германия":"🇩🇪","Кюрасао":"🇨🇼","Кот-д'Ивуар":"🇨🇮","Эквадор":"🇪🇨","Нидерланды":"🇳🇱","Япония":"🇯🇵","Швеция":"🇸🇪","Тунис":"🇹🇳","Бельгия":"🇧🇪","Египет":"🇪🇬","Иран":"🇮🇷","Н.Зеландия":"🇳🇿","Испания":"🇪🇸","Кабо-Верде":"🇨🇻","Саудовская Аравия":"🇸🇦","Уругвай":"🇺🇾","Франция":"🇫🇷","Сенегал":"🇸🇳","Ирак":"🇮🇶","Норвегия":"🇳🇴","Аргентина":"🇦🇷","Алжир":"🇩🇿","Австрия":"🇦🇹","Иордания":"🇯🇴","Португалия":"🇵🇹","ДР Конго":"🇨🇩","Узбекистан":"🇺🇿","Колумбия":"🇨🇴","Англия":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Хорватия":"🇭🇷","Гана":"🇬🇭","Панама":"🇵🇦"};
+
+function tk(d,t){
+  const [y,mo,day]=d.split("-").map(Number),[h,m]=t.split(":").map(Number);
+  let th=h+9,td=day,tm=mo;
+  if(th>=24){th-=24;td++;const dim=[0,31,28,31,30,31,30,31,31,30,31,30,31];if(td>dim[tm]){td=1;tm++;}}
+  const p=n=>String(n).padStart(2,"0");
+  return {date:`${p(td)}.${p(tm)}.${y}`,time:`${p(th)}:${p(m)}`};
+}
+
+const RM=[
+  [1,"A","Мексика","ЮАР","2026-06-11","15:00"],[2,"A","Ю.Корея","Чехия","2026-06-11","22:00"],
+  [3,"B","Канада","Босния","2026-06-12","15:00"],[4,"D","США","Парагвай","2026-06-12","21:00"],
+  [5,"B","Катар","Швейцария","2026-06-13","15:00"],[6,"C","Бразилия","Марокко","2026-06-13","18:00"],
+  [7,"C","Гаити","Шотландия","2026-06-13","21:00"],[8,"D","Австралия","Турция","2026-06-14","00:00"],
+  [9,"E","Германия","Кюрасао","2026-06-14","13:00"],[10,"F","Нидерланды","Япония","2026-06-14","16:00"],
+  [11,"E","Кот-д'Ивуар","Эквадор","2026-06-14","19:00"],[12,"F","Швеция","Тунис","2026-06-14","22:00"],
+  [13,"H","Испания","Кабо-Верде","2026-06-15","12:00"],[14,"G","Бельгия","Египет","2026-06-15","15:00"],
+  [15,"H","Саудовская Аравия","Уругвай","2026-06-15","18:00"],[16,"G","Иран","Н.Зеландия","2026-06-15","21:00"],
+  [17,"I","Франция","Сенегал","2026-06-16","15:00"],[18,"I","Ирак","Норвегия","2026-06-16","18:00"],
+  [19,"J","Аргентина","Алжир","2026-06-16","21:00"],[20,"J","Австрия","Иордания","2026-06-17","00:00"],
+  [21,"K","Португалия","ДР Конго","2026-06-17","13:00"],[22,"L","Англия","Хорватия","2026-06-17","16:00"],
+  [23,"L","Гана","Панама","2026-06-17","19:00"],[24,"K","Узбекистан","Колумбия","2026-06-17","22:00"],
+  [25,"A","Чехия","ЮАР","2026-06-18","12:00"],[26,"B","Швейцария","Босния","2026-06-18","15:00"],
+  [27,"B","Канада","Катар","2026-06-18","18:00"],[28,"A","Мексика","Ю.Корея","2026-06-18","21:00"],
+  [29,"D","Турция","Парагвай","2026-06-19","00:00"],[30,"D","США","Австралия","2026-06-19","15:00"],
+  [31,"C","Шотландия","Марокко","2026-06-19","18:00"],[32,"C","Бразилия","Гаити","2026-06-19","20:30"],
+  [33,"F","Нидерланды","Швеция","2026-06-20","13:00"],[34,"E","Германия","Кот-д'Ивуар","2026-06-20","16:00"],
+  [35,"E","Эквадор","Кюрасао","2026-06-20","20:00"],[36,"F","Тунис","Япония","2026-06-21","00:00"],
+  [37,"H","Испания","Саудовская Аравия","2026-06-21","12:00"],[38,"G","Бельгия","Иран","2026-06-21","15:00"],
+  [39,"H","Уругвай","Кабо-Верде","2026-06-21","18:00"],[40,"G","Н.Зеландия","Египет","2026-06-21","21:00"],
+  [41,"J","Аргентина","Австрия","2026-06-22","13:00"],[42,"I","Франция","Ирак","2026-06-22","17:00"],
+  [43,"I","Норвегия","Сенегал","2026-06-22","20:00"],[44,"J","Иордания","Алжир","2026-06-22","23:00"],
+  [45,"K","Португалия","Узбекистан","2026-06-23","13:00"],[46,"L","Англия","Гана","2026-06-23","16:00"],
+  [47,"L","Панама","Хорватия","2026-06-23","19:00"],[48,"K","Колумбия","ДР Конго","2026-06-23","22:00"],
+  [49,"B","Швейцария","Канада","2026-06-24","15:00"],[50,"B","Босния","Катар","2026-06-24","15:00"],
+  [51,"C","Шотландия","Бразилия","2026-06-24","18:00"],[52,"C","Марокко","Гаити","2026-06-24","18:00"],
+  [53,"A","Чехия","Мексика","2026-06-24","21:00"],[54,"A","ЮАР","Ю.Корея","2026-06-24","21:00"],
+  [55,"E","Кюрасао","Кот-д'Ивуар","2026-06-25","16:00"],[56,"E","Эквадор","Германия","2026-06-25","16:00"],
+  [57,"F","Япония","Швеция","2026-06-25","19:00"],[58,"F","Тунис","Нидерланды","2026-06-25","19:00"],
+  [59,"D","Турция","США","2026-06-25","22:00"],[60,"D","Парагвай","Австралия","2026-06-25","22:00"],
+  [61,"I","Норвегия","Франция","2026-06-26","15:00"],[62,"I","Сенегал","Ирак","2026-06-26","15:00"],
+  [63,"H","Кабо-Верде","Саудовская Аравия","2026-06-26","20:00"],[64,"H","Уругвай","Испания","2026-06-26","20:00"],
+  [65,"G","Египет","Иран","2026-06-26","23:00"],[66,"G","Н.Зеландия","Бельгия","2026-06-26","23:00"],
+  [67,"L","Панама","Англия","2026-06-27","17:00"],[68,"L","Хорватия","Гана","2026-06-27","17:00"],
+  [69,"K","Колумбия","Португалия","2026-06-27","19:30"],[70,"K","ДР Конго","Узбекистан","2026-06-27","19:30"],
+  [71,"J","Алжир","Австрия","2026-06-27","22:00"],[72,"J","Иордания","Аргентина","2026-06-27","22:00"]
+];
+
+const MATCHES = RM.map(([id,g,h,a,d,t])=>{const r=tk(d,t);return{id,group:g,home:h,away:a,tkDate:r.date,tkTime:r.time}});
+
+const RP=[
+  [73,"1/16","М73","2-я А vs 2-я B","2026-06-28","15:00"],
+  [74,"1/16","М74","1-я E vs Лучшая 3-я","2026-06-29","16:30"],
+  [75,"1/16","М75","1-я F vs 2-я C","2026-06-29","21:00"],
+  [76,"1/16","М76","1-я C vs 2-я F","2026-06-29","13:00"],
+  [77,"1/16","М77","1-я I vs Лучшая 3-я","2026-06-30","17:00"],
+  [78,"1/16","М78","2-я E vs 2-я I","2026-06-30","13:00"],
+  [79,"1/16","М79","1-я A vs Лучшая 3-я","2026-06-30","21:00"],
+  [80,"1/16","М80","1-я L vs Лучшая 3-я","2026-07-01","12:00"],
+  [81,"1/16","М81","1-я D vs Лучшая 3-я","2026-07-01","20:00"],
+  [82,"1/16","М82","1-я G vs Лучшая 3-я","2026-07-01","16:00"],
+  [83,"1/16","М83","2-я K vs 2-я L","2026-07-02","19:00"],
+  [84,"1/16","М84","1-я H vs 2-я J","2026-07-02","15:00"],
+  [85,"1/16","М85","1-я B vs Лучшая 3-я","2026-07-02","23:00"],
+  [86,"1/16","М86","1-я J vs 2-я H","2026-07-03","18:00"],
+  [87,"1/16","М87","1-я K vs Лучшая 3-я","2026-07-03","21:30"],
+  [88,"1/16","М88","2-я D vs 2-я G","2026-07-03","14:00"],
+  [89,"1/8","М89","Победитель М74 vs М77","2026-07-04","17:00"],
+  [90,"1/8","М90","Победитель М73 vs М75","2026-07-04","13:00"],
+  [91,"1/8","М91","Победитель М76 vs М78","2026-07-05","16:00"],
+  [92,"1/8","М92","Победитель М79 vs М80","2026-07-05","20:00"],
+  [93,"1/8","М93","Победитель М83 vs М84","2026-07-06","15:00"],
+  [94,"1/8","М94","Победитель М81 vs М82","2026-07-06","20:00"],
+  [95,"1/8","М95","Победитель М86 vs М88","2026-07-07","12:00"],
+  [96,"1/8","М96","Победитель М85 vs М87","2026-07-07","16:00"],
+  [97,"ЧФ","М97","Победитель М89 vs М90","2026-07-09","16:00"],
+  [98,"ЧФ","М98","Победитель М93 vs М94","2026-07-10","15:00"],
+  [99,"ЧФ","М99","Победитель М91 vs М92","2026-07-11","17:00"],
+  [100,"ЧФ","М100","Победитель М95 vs М96","2026-07-11","21:00"],
+  [101,"СФ","М101","Победитель М97 vs М98","2026-07-14","15:00"],
+  [102,"СФ","М102","Победитель М99 vs М100","2026-07-15","15:00"],
+  [103,"3М","М103","Проигравший М101 vs М102","2026-07-18","17:00"],
+  [104,"ФИН","М104","Финал: Победитель М101 vs М102","2026-07-19","15:00"]
+];
+const PLAYOFF = RP.map(([id,round,label,desc,d,t])=>{const r=tk(d,t);return{id,round,label,desc,tkDate:r.date,tkTime:r.time}});
+
+const GK="wc2026_g", PK="wc2026_p";
+let GR={}, PR={};
+try{GR=JSON.parse(localStorage.getItem(GK)||"{}")}catch{}
+try{PR=JSON.parse(localStorage.getItem(PK)||"{}")}catch{}
+
+let activeTab="group", activeGroup="A", editingId=null;
+
+function saveG(){try{localStorage.setItem(GK,JSON.stringify(GR))}catch{}}
+function saveP(){try{localStorage.setItem(PK,JSON.stringify(PR))}catch{}}
+
+function calcStandings(){
+  const s={};
+  Object.entries(GROUPS).forEach(([g,teams])=>teams.forEach(t=>{s[t]={team:t,group:g,mp:0,w:0,d:0,l:0,gf:0,ga:0,gd:0,pts:0}}));
+  MATCHES.forEach(m=>{
+    const r=GR[m.id];
+    if(!r||r.h===""||r.a==="")return;
+    const hg=parseInt(r.h),ag=parseInt(r.a);
+    if(isNaN(hg)||isNaN(ag))return;
+    const ht=s[m.home],at=s[m.away];
+    if(!ht||!at)return;
+    ht.mp++;at.mp++;ht.gf+=hg;ht.ga+=ag;ht.gd+=hg-ag;at.gf+=ag;at.ga+=hg;at.gd+=ag-hg;
+    if(hg>ag){ht.w++;ht.pts+=3;at.l++;}
+    else if(hg<ag){at.w++;at.pts+=3;ht.l++;}
+    else{ht.d++;ht.pts++;at.d++;at.pts++;}
+  });
+  return s;
+}
+
+function groupSorted(g){
+  const s=calcStandings();
+  return GROUPS[g].map(t=>s[t]).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+}
+
+function scoreDisplay(id,isP){
+  const r=isP?PR[id]:GR[id];
+  if(r&&r.h!==""&&r.a!=="")return`${r.h} : ${r.a}`;
+  return"— : —";
+}
+function hasScore(id,isP){const r=isP?PR[id]:GR[id];return r&&r.h!==""&&r.a!=="";}
+
+function matchCard(m,isP=false){
+  const filled=hasScore(m.id,isP);
+  const isFin=isP&&m.round==="ФИН";
+  const eid=`${isP?"p":"g"}-${m.id}`;
+  const isEdit=editingId===eid;
+  const r=isP?PR[m.id]:GR[m.id];
+
+  const scoreHtml=isEdit?
+    `<div class="edit-row">
+      <input class="score-input" type="number" min="0" max="20" id="ih-${eid}" value="${r?r.h:""}" />
+      <span style="color:#42a5f5;font-weight:800">:</span>
+      <input class="score-input" type="number" min="0" max="20" id="ia-${eid}" value="${r?r.a:""}" />
+      <button class="save-btn" onclick="doSave('${eid}',${m.id},${isP})">✓</button>
+      <button class="cancel-btn" onclick="doCancel()">✕</button>
+    </div>`:
+    `<button class="score-btn${filled?" filled":""}${isFin&&filled?" final-filled":""}" onclick="doEdit('${eid}')">${scoreDisplay(m.id,isP)}</button>`;
+
+  return`<div class="match-card${filled?" has-result":""}">
+    ${isP?`<div class="playoff-desc">${m.desc}</div>`:""}
+    <div class="match-meta">${isP?`<span class="playoff-label">${m.label}</span>`:""}📅 ${m.tkDate} 🕐 ${m.tkTime} (Ташкент)</div>
+    <div class="match-row">
+      <span class="team home">${isP?"":((FLAGS[m.home]||"")+" ")}${m.home||"TBD"}</span>
+      ${scoreHtml}
+      <span class="team">${isP?"":((FLAGS[m.away]||"")+" ")}${m.away||"TBD"}</span>
+    </div>
+  </div>`;
+}
+
+function miniTable(g){
+  const rows=groupSorted(g).map((t,i)=>{
+    const gdC=t.gd>0?"gd-pos":t.gd<0?"gd-neg":"gd-neu";
+    return`<tr class="row${i<2?" qualify":""}">
+      <td style="color:${i<2?"#42a5f5":"#546e7a"};font-weight:700">${i<2?"✓":i===2?"?":"✗"}</td>
+      <td class="name">${FLAGS[t.team]||"🏳"} ${t.team}</td>
+      <td>${t.mp}</td><td class="win">${t.w}</td><td class="draw">${t.d}</td><td class="lose">${t.l}</td>
+      <td>${t.gf}</td><td>${t.ga}</td><td class="${gdC}">${t.gd>0?"+":""}${t.gd}</td>
+      <td class="pts">${t.pts}</td>
+    </tr>`;
+  }).join("");
+  return`<div class="mini-table" style="border:2px solid ${GC[g]}40">
+    <h3 style="color:${GC[g]}">Группа ${g} — Таблица</h3>
+    <table>
+      <thead><tr><th></th><th style="text-align:left">Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>ГЗ</th><th>ГП</th><th>РГ</th><th style="color:#ffd700">О</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="note">✓ Выходят &nbsp; ? Возможно (лучшие 3-и места)</p>
+  </div>`;
+}
+
+function renderGroup(){
+  const btns=Object.keys(GROUPS).map(g=>`<button class="gbtn${g===activeGroup?" active":""}" style="background:${g===activeGroup?GC[g]:"#1e2d4a"}" onclick="setGroup('${g}')">Группа ${g}</button>`).join("");
+  const cards=MATCHES.filter(m=>m.group===activeGroup).map(m=>matchCard(m)).join("");
+  return`<div class="group-btns">${btns}</div>${miniTable(activeGroup)}${cards}`;
+}
+
+function renderTable(){
+  return`<h2 style="color:#90caf9;font-size:15px;margin-bottom:14px">🏅 Турнирные таблицы всех групп</h2>`+
+  Object.keys(GROUPS).map(g=>{
+    const s=calcStandings();
+    const rows=GROUPS[g].map(t=>s[t]).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf).map((t,i)=>{
+      const gdC=t.gd>0?"gd-pos":t.gd<0?"gd-neg":"gd-neu";
+      return`<tr class="row${i<2?" qualify":""}">
+        <td class="name" style="font-weight:${i<2?700:400}">${i<2?"🟢":i===2?"🟡":"🔴"} ${FLAGS[t.team]||""} ${t.team}</td>
+        <td>${t.mp}</td><td class="win">${t.w}</td><td class="draw">${t.d}</td><td class="lose">${t.l}</td>
+        <td>${t.gf}:${t.ga}</td><td class="${gdC}">${t.gd>0?"+":""}${t.gd}</td><td class="pts">${t.pts}</td>
+      </tr>`;
+    }).join("");
+    return`<div class="mini-table" style="border:2px solid ${GC[g]}30;margin-bottom:12px">
+      <h3 style="color:${GC[g]};margin-bottom:8px">● Группа ${g}</h3>
+      <table><thead><tr><th style="text-align:left">Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>Голы</th><th>РГ</th><th style="color:#ffd700">О</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }).join("");
+}
+
+function renderSchedule(){
+  const days=[
+    {label:"Тур 1 (11–17 июня)",ids:Array.from({length:24},(_,i)=>i+1)},
+    {label:"Тур 2 (18–23 июня)",ids:Array.from({length:24},(_,i)=>i+25)},
+    {label:"Тур 3 (24–27 июня)",ids:Array.from({length:24},(_,i)=>i+49)},
+  ];
+  return`<h2 style="color:#90caf9;font-size:15px;margin-bottom:14px">📅 Все матчи группового этапа</h2>`+
+  days.map(day=>{
+    const cards=MATCHES.filter(m=>day.ids.includes(m.id)).map(m=>{
+      const filled=hasScore(m.id,false);
+      const eid=`g-${m.id}`;
+      const isEdit=editingId===eid;
+      const r=GR[m.id];
+      const scoreHtml=isEdit?
+        `<div class="edit-row">
+          <input class="score-input" type="number" min="0" max="20" id="ih-${eid}" value="${r?r.h:""}" />
+          <span style="color:#42a5f5;font-weight:800">:</span>
+          <input class="score-input" type="number" min="0" max="20" id="ia-${eid}" value="${r?r.a:""}" />
+          <button class="save-btn" onclick="doSave('${eid}',${m.id},false)">✓</button>
+          <button class="cancel-btn" onclick="doCancel()">✕</button>
+        </div>`:
+        `<button class="score-btn${filled?" filled":""}" onclick="doEdit('${eid}')">${scoreDisplay(m.id,false)}</button>`;
+      return`<div class="schedule-row">
+        <span class="group-tag" style="background:${GC[m.group]}">${m.group}</span>
+        <span style="color:#546e7a;font-size:11px;min-width:110px">${m.tkDate} ${m.tkTime}</span>
+        <span style="flex:1;text-align:right;font-size:13px">${FLAGS[m.home]||""} ${m.home}</span>
+        ${scoreHtml}
+        <span style="flex:1;font-size:13px">${FLAGS[m.away]||""} ${m.away}</span>
+      </div>`;
+    }).join("");
+    return`<div class="section-title">${day.label}</div>${cards}`;
+  }).join("");
+}
+
+function renderPlayoff(){
+  const rounds=["1/16","1/8","ЧФ","СФ","3М","ФИН"];
+  const rl={"1/16":"1/16 финала","1/8":"1/8 финала","ЧФ":"Четвертьфинал","СФ":"Полуфинал","3М":"Матч за 3-е место","ФИН":"🏆 ФИНАЛ"};
+  return`<h2 style="color:#90caf9;font-size:15px;margin-bottom:4px">🏆 Плей-офф</h2>
+  <p style="color:#546e7a;font-size:12px;margin-bottom:14px">Нажмите на результат, чтобы ввести счёт</p>`+
+  rounds.map(round=>{
+    const isFin=round==="ФИН";
+    const ms=PLAYOFF.filter(m=>m.round===round);
+    const cards=ms.map(m=>matchCard(m,true)).join("");
+    return`<div style="margin-bottom:18px">
+      <div class="section-title" style="color:${isFin?"#ffd700":"#42a5f5"};border-color:${isFin?"#ffd70040":"#1e2d4a"};font-size:${isFin?"14px":"12px"}">${rl[round]}</div>
+      ${cards}</div>`;
+  }).join("");
+}
+
+function render(){
+  document.getElementById("tabs").innerHTML=
+    [{key:"group",label:"📋 Группы"},{key:"table",label:"🏅 Таблицы"},{key:"schedule",label:"📅 Расписание"},{key:"playoff",label:"🏆 Плей-офф"}]
+    .map(t=>`<button class="tab${activeTab===t.key?" active":""}" onclick="setTab('${t.key}')">${t.label}</button>`).join("");
+
+  const c=document.getElementById("content");
+  if(activeTab==="group") c.innerHTML=renderGroup();
+  else if(activeTab==="table") c.innerHTML=renderTable();
+  else if(activeTab==="schedule") c.innerHTML=renderSchedule();
+  else c.innerHTML=renderPlayoff();
+
+  if(editingId){
+    const ih=document.getElementById("ih-"+editingId);
+    if(ih){ih.focus();ih.select();}
+  }
+}
+
+function setTab(t){activeTab=t;editingId=null;render();}
+function setGroup(g){activeGroup=g;editingId=null;render();}
+function doEdit(eid){editingId=eid;render();}
+function doCancel(){editingId=null;render();}
+function doSave(eid,id,isP){
+  const h=document.getElementById("ih-"+eid)?.value??"";
+  const a=document.getElementById("ia-"+eid)?.value??"";
+  if(isP){PR[id]={h,a};saveP();}else{GR[id]={h,a};saveG();}
+  editingId=null;render();
+}
+
+render();
+</script>
+</body>
+</html>
